@@ -4,7 +4,7 @@ import psycopg2
 from datetime import datetime
 import matplotlib.pyplot as plt
 import pickle
-
+import os
 
 class CryptoCoin:
     def __init__(self, coin_name, db_config):
@@ -156,7 +156,9 @@ class CryptoCoin:
         """
         Save the processed data to a pickle file for later use.
         """
-        pickle_file = f"{self.coin_name}_data.pkl"
+        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # Goes up from Testfiles to final-project
+        pickle_dir = os.path.join(base_dir, 'Pickle Files')
+        pickle_file = os.path.join(pickle_dir, f"{self.coin_name}_data.pkl")
         try:
             with open(pickle_file, 'wb') as f:
                 pickle.dump(self.df, f)
@@ -169,7 +171,9 @@ class CryptoCoin:
         Load the processed data from a pickle file.
         :return: pd.DataFrame, the loaded DataFrame
         """
-        pickle_file = f"{self.coin_name}_data.pkl"
+        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # Goes up from Testfiles to final-project
+        pickle_dir = os.path.join(base_dir, 'Pickle Files')
+        pickle_file = os.path.join(pickle_dir, f"{self.coin_name}_data.pkl")
         try:
             with open(pickle_file, 'rb') as f:
                 df = pickle.load(f)

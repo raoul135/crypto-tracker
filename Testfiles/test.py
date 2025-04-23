@@ -1,3 +1,7 @@
+import sys
+import os
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../Source-Code')))
+
 from oopversion import CryptoCoin
 
 # Just use a dummy config since we won’t use it
