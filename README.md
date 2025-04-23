@@ -19,6 +19,8 @@ The pipeline is structured using Python classes (e.g., CryptoCoin), allowing for
 
 🗂️ GitHub Version Control
 The entire project is tracked with Git and hosted on GitHub. Early commits include the original structure and core functionality to reflect project evolution.
+
+
 ⚙️ Project Structure
 
 final-project/
