@@ -2,7 +2,7 @@ from db_utils import load_db_config
 from oopversion import CryptoCoin
 
 # Load DB config from the file
-db_config = load_db_config('pgpass.config')
+db_config = load_db_config('../pg_pass/pgpass.config')
 
 # List of coins you want to fetch data for
 coins_to_fetch = ['bitcoin', 'ethereum', 'cardano', 'solana', 'litecoin']
