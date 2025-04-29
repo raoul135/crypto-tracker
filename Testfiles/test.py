@@ -8,7 +8,7 @@ from oopversion import CryptoCoin
 dummy_config = {}
 
 # Create instance for the coin (e.g. 'bitcoin')
-btc = CryptoCoin('bitcoin', dummy_config)
+btc = CryptoCoin('cardano', dummy_config)
 
 # Load from the pickle file
 df = btc.load_from_pickle()

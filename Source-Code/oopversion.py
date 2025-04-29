@@ -30,11 +30,13 @@ class CryptoCoin:
             print(f"⚠️ Error connecting to the database: {e}")
             raise
 
-    def fetch_data(self, days=365):
+    import requests
+
+    def fetch_data(self, days='max'):
         """
         Fetch historical market data for the given cryptocurrency.
         :param days: int, number of days to fetch data for
-        :return: dict, response from the CoinGecko API
+        :return: dict, response from the API
         """
         url = f"https://api.coingecko.com/api/v3/coins/{self.coin_name}/market_chart"
         params = {
@@ -42,9 +44,12 @@ class CryptoCoin:
             'days': str(days),
             'interval': 'daily'
         }
+        headers = {
+            'Authorization': 'Bearer CG-roRq87boS6VJYrDXJdcs4GMf'
+        }
 
         try:
-            response = requests.get(url, params=params)
+            response = requests.get(url, params=params, headers=headers)  # Pass the headers here
             response.raise_for_status()  # Raise an error if the request fails
             return response.json()
         except requests.exceptions.RequestException as e:
@@ -87,7 +92,7 @@ class CryptoCoin:
         # Calculate 3-day and 7-day moving averages
         self.df['ma_3'] = self.df['price'].rolling(window=3).mean()
         self.df['ma_7'] = self.df['price'].rolling(window=7).mean()
-
+        print(self.df)
         return self.df
 
     def store_to_db(self):
