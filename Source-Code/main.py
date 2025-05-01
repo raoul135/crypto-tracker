@@ -5,7 +5,7 @@ from oopversion import CryptoCoin
 db_config = load_db_config('../pg_pass/pgpass.config')
 
 # List of coins you want to fetch data for
-coins_to_fetch = ['tron','ripple']
+coins_to_fetch = ['bitcoin']
 
 # Dictionary to store the instances of CryptoCoin for each coin
 crypto_coin_instances = {}
@@ -23,14 +23,10 @@ for coin in coins_to_fetch:
     # Call the process_and_store function to handle the entire process
     crypto_coin.process_and_store(days=365)  # Fetch, process, store, plot, and save pickle
 
-# Now you can access and work with a specific coin's instance like this:
-# For example, if you want to fetch the latest data for 'ethereum':
-tron_instance = crypto_coin_instances['tron']
-print(tron_instance.df)  # You can access the processed DataFrame
 
 
-for coin in crypto_coin_instances:
-    print(coin)
+
+
 
 
 
