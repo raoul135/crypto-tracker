@@ -2,17 +2,17 @@ from db_utils import load_db_config
 from oopversion import CryptoCoin
 
 # Load DB config from the file
-db_config = load_db_config('../pg_pass/pgpass.config')
+db_config = load_db_config('../../pg_pass/pgpass.config')
 
 # List of coins you want to fetch data for
-coins_to_fetch = ['bitcoin']
+coins_to_fetch = ['tron']
 
 # Dictionary to store the instances of CryptoCoin for each coin
 crypto_coin_instances = {}
 
 # Iterate through each coin
 for coin in coins_to_fetch:
-    print(f"Fetching and processing data for {coin}...")
+
 
     # Create an instance of the CryptoCoin class for each coin
     crypto_coin = CryptoCoin(coin, db_config)  # Pass db_config to CryptoCoin instance
@@ -23,6 +23,9 @@ for coin in coins_to_fetch:
     # Call the process_and_store function to handle the entire process
     crypto_coin.process_and_store(days=365)  # Fetch, process, store, plot, and save pickle
 
+tron = crypto_coin_instances['tron']
+tron =tron.df.tail()
+print(tron)
 
 
 

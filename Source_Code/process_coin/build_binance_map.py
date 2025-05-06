@@ -25,7 +25,7 @@ for name, symbol in name_to_symbol.items():
         coin_name_to_binance_symbol[name] = binance_symbol_map[symbol]
 
 # Save as binance_map.json
-with open("binance_map.json", "w") as f:
+with open("../Json-Files/binance_map.json", "w") as f:
     json.dump(coin_name_to_binance_symbol, f, indent=2)
 
 print(f"✅ Saved {len(coin_name_to_binance_symbol)} coin name mappings to 'binance_map.json'")
