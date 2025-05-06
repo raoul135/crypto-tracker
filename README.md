@@ -1,50 +1,37 @@
-🪙 Crypto Data Pipeline – Final Python Project
-This project builds a modular, class-based Python pipeline for analyzing cryptocurrency price data using the CoinGecko API.
+# 📊 CryptoCoin Analyzer
 
-✅ Features
-📥 Data Fetching
-Retrieves historical price data for cryptocurrencies via the CoinGecko API.
+A powerful crypto data analysis pipeline for tracking, processing, and visualizing cryptocurrency trends using real-time data from **CoinGecko** and **Binance** APIs. Built for a college project, now structured for real-world development and data science workflows.
 
-📊 Data Processing
-Calculates daily percentage change and computes moving averages (3-day, 7-day) using NumPy and pandas.
+---
 
-💾 Data Storage
-Saves the processed data both as a local .pkl file and to a PostgreSQL database for flexible storage and access.
+## 🔧 Features
 
-📈 Visualization
-Uses matplotlib to plot prices and moving averages over time.
+- 📥 Fetch historical crypto data from **CoinGecko**
+- 🔄 Map token IDs to Binance symbols using **Binance API**
+- 📈 Calculate:
+  - Moving averages
+  - Daily percentage changes
+  - Market cap and volume trends
+- 💾 Store and manage data with **PostgreSQL** via **pgAdmin**
+- 📦 Save processed data with **Pickle** for quick reloading
+- 📊 Plot historical trends using built-in visualization tools
+- 🧱 Modular, Object-Oriented design using the `CryptoCoin` class
+- 🧪 Includes test scripts and early GUI prototype
 
-🧱 Modular OOP Design
-The pipeline is structured using Python classes (e.g., CryptoCoin), allowing for clean separation of responsibilities.
+---
 
-🗂️ GitHub Version Control
-The entire project is tracked with Git and hosted on GitHub. Early commits include the original structure and core functionality to reflect project evolution.
+## 🗂 Project Structure
 
-
-⚙️ Project Structure
-
+```bash
 final-project/
-│
 ├── Source-Code/
-│   └── oopversion.py        # Main CryptoCoin class
-│
-├── Testfiles/
-│   └── test.py              # Script for loading pickle and testing the pipeline
-│
-├── Pickle Files/
-│   └── bitcoin_data.pkl     # Example of saved local data
-│
-└── README.md                # This file
+│   ├── main.py               # Entry point
+│   ├── oopversion.py         # CryptoCoin class with processing methods
+│   ├── db_utils.py           # DB configuration loader
+│   └── build_binance_map.py  # Binance ID to symbol mapper
+├── G_U_I/Gui_Test.py         # GUI testing prototype
+├── Testfiles/test.py         # Demo/test script
+├── Pickle Files/             # Stored processed data
+├── pg_pass/pgpass.config     # PostgreSQL connection config
+└── README.md                 # You're reading it!
 
-
-🚀 How to Run
-Clone the repository:
-git clone https://github.com/your-username/final-project.git
-cd final-project
-
-
-Set up dependencies (optional, if using a virtual environment):
-pip install -r requirements.txt
-
-Run the pipeline from the test file or integrate it into your own workflow:
-python Testfiles/test.py
