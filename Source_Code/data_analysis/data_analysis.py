@@ -22,14 +22,14 @@ def check_crossover(df):
             "ma_7": latest['ma_7']
         }
 
-def plot_crossover(df):
+def plot_crossover(df,coin_name=''):
     plt.figure(figsize=(12, 6))
     plt.plot(df['date'], df['price'], label='Price')
     plt.plot(df['date'], df['ma_3'], label='3-day MA')
     plt.plot(df['date'], df['ma_7'], label='7-day MA')
     result = check_crossover(df)
     signal = result['signal']
-    plt.title(f"Price with Moving Average Crossover---{signal}")
+    plt.title(f"{coin_name} -Price with Moving Average Crossover---{signal}")
     plt.xlabel("Date")
     plt.ylabel("Price (USD)")
     plt.legend()
@@ -45,3 +45,32 @@ def describe_price_stats(df):
     """
     print("📊 Descriptive statistics for price:\n")
     print(df['price'].describe())
+
+
+def calculate_volatility(df, window=7):
+    volatility_df =df.copy()#creating new df to add column not changing original df
+    volatility_df['volatility'] = volatility_df['pct_change'].rolling(window).std()
+    return volatility_df
+
+def plot_volatility(df, coin_name=''):
+
+    volatility_df = calculate_volatility(df,window=7)
+    fig, ax1 = plt.subplots(figsize=(12, 6))
+    # Plot price on the left y-axis
+    ax1.set_xlabel("Date")
+    ax1.set_ylabel("Price (USD)", color="tab:blue")
+    ax1.plot(volatility_df['date'], volatility_df['price'], label='Price', color='tab:blue')
+    ax1.tick_params(axis='y', labelcolor="tab:blue")
+
+    # Create right y-axis for volatility
+    ax2 = ax1.twinx()
+    ax2.set_ylabel("Volatility", color="tab:red")
+    ax2.plot(volatility_df['date'], volatility_df['volatility'], label='Volatility', color='tab:red')
+    ax2.tick_params(axis='y', labelcolor="tab:red")
+
+    # Final touches
+    plt.title(f"{coin_name} - Price and Volatility (Rolling 7-Day Std Dev)")
+    fig.tight_layout()
+    plt.show()
+
+
