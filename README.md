@@ -1,37 +1,103 @@
-# 📊 CryptoCoin Analyzer
+# 🪙 CryptoCoin Data Tracker (College Project – Work in Progress)
 
-A powerful crypto data analysis pipeline for tracking, processing, and visualizing cryptocurrency trends using real-time data from **CoinGecko** and **Binance** APIs. Built for a college project, now structured for real-world development and data science workflows.
-
----
-
-## 🔧 Features
-
-- 📥 Fetch historical crypto data from **CoinGecko**
-- 🔄 Map token IDs to Binance symbols using **Binance API**
-- 📈 Calculate:
-  - Moving averages
-  - Daily percentage changes
-  - Market cap and volume trends
-- 💾 Store and manage data with **PostgreSQL** via **pgAdmin**
-- 📦 Save processed data with **Pickle** for quick reloading
-- 📊 Plot historical trends using built-in visualization tools
-- 🧱 Modular, Object-Oriented design using the `CryptoCoin` class
-- 🧪 Includes test scripts and early GUI prototype
+This is a personal learning project built during a Python Developer course.  
+It fetches cryptocurrency data from CoinGecko and Binance, stores it in a PostgreSQL database, and shows basic charts and analysis using a GUI and Matplotlib.
 
 ---
 
-## 🗂 Project Structure
+## 🧰 What It Does
 
-```bash
+- 📦 Gets price, volume, and market cap data from CoinGecko
+- 📈 Gets OHLC (open/high/low/close) data from Binance (if available)
+- 🧮 Calculates daily % change and simple moving averages (3 & 7 day)
+- 🗃 Stores everything in a PostgreSQL database
+- 💾 Saves and reloads data using pickle files
+- 🖥 Has a basic GUI (Tkinter) to view and plot your saved coins
+
+---
+
+## 📊 Data Analysis (In Progress)
+
+Some basic analysis functions have been added:
+- See price trends, % changes, and moving averages
+- Compare different coins (coming soon)
+- Get a feel for market behavior over time
+
+🧪 All analysis is done using `pandas` and `matplotlib`.
+
+---
+
+## 📁 Folder Overview
+
+```
 final-project/
-├── Source-Code/
-│   ├── main.py               # Entry point
-│   ├── oopversion.py         # CryptoCoin class with processing methods
-│   ├── db_utils.py           # DB configuration loader
-│   └── build_binance_map.py  # Binance ID to symbol mapper
-├── G_U_I/Gui_Test.py         # GUI testing prototype
-├── Testfiles/test.py         # Demo/test script
-├── Pickle Files/             # Stored processed data
-├── pg_pass/pgpass.config     # PostgreSQL connection config
-└── README.md                 # You're reading it!
+├── Source_Code/
+│   ├── process_coin/       # Main logic (classes, DB, API)
+│   ├── Json-Files/         # Symbol map for Binance
+│   └── data_analysis/      # Experimental analysis scripts
+├── Pickle Files/           # Auto-saved coin data
+├── pg_pass/pgpass.config   # DB login info (not pushed to Git)
+├── GUI.py                  # Basic GUI for plotting
+```
+
+---
+
+## ▶️ How to Use It
+
+1. Clone the repo
+2. Install the needed Python packages:
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. Set up your DB login info inside:
+   ```
+   /pg_pass/pgpass.config
+   ```
+4. Run the main process to fetch and store data:
+   ```bash
+   python Source_Code/process_coin/main.py
+   ```
+
+5. Or use the GUI to load and plot existing coin data:
+   ```bash
+   python GUI.py
+   ```
+
+---
+
+## 🔧 Tools and Libraries Used
+
+- Python 3.12
+- pandas
+- requests
+- psycopg2
+- matplotlib
+- tkinter
+- configparser
+- pickle
+
+---
+
+## 🧱 Future Plans
+
+- [ ] Add better error handling and logging
+- [ ] Show analysis directly in the GUI
+- [ ] Add CSV/JSON export
+- [ ] Allow multi-coin comparison in GUI
+- [ ] Add more advanced stats
+
+---
+
+## 🧑‍🎓 About This Project
+
+This is a solo college project developed during a 1-year adult education course in Python and data development (1 day/week).  
+The goal is to apply everything i learned into a real working app — from fetching data to plotting and storing it.
+
+---
+
+## 🚫 Note
+
+This is a **work in progress** and might still have bugs.  
+Feel free to use, learn from, or improve it.
+
 
