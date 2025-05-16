@@ -53,15 +53,15 @@ final-project/
    ```
    /pg_pass/pgpass.config
    ```
-   📄 Create a file named pgpass.config and include the following layout:
+📄 Create a file named `pgpass.config` and include the following layout:
 
+```ini
 [Database]
 host=localhost
 port=5432
 dbname=your_database_name
 user=your_username
 password=your_password
-Replace each value with your actual PostgreSQL database settings.
 
 4. Run the main process to fetch and store data:
    ```bash
