@@ -119,7 +119,7 @@ class CryptoCoin:
             response.raise_for_status()
             data = response.json()
             self.details = {
-                'circulating_supply': data.get('market_data', {}).get('circulating_supply'),
+                'circulating_supply': data.get('market_data', {}).get('circulating_supply'),#return an empty dictionary {} instead of crashing.
                 'total_supply': data.get('market_data', {}).get('total_supply'),
                 'developer_score': data.get('developer_score'),
                 'social_score': data.get('community_data', {}).get('twitter_followers')
@@ -179,31 +179,26 @@ class CryptoCoin:
             return None
 
     def process_data(self, data):
-        def process_data(self, data):
-            """
-            Processes raw historical data from the CoinGecko API into a clean pandas DataFrame.
+        """
+        Processes raw historical data from the CoinGecko API into a clean pandas DataFrame.
 
-            Parameters:
-            -----------
-            data : dict  returned from the CoinGecko `/market_chart` endpoint.
+        Parameters:
+        -----------
+        data : dict  returned from the CoinGecko `/market_chart` endpoint.
 
-            Returns:
-            --------
-            pandas.DataFrame
-                A DataFrame stored in self.df, with the following columns:
-                - date (converted from timestamp)
-                - coin_name
-                - price (USD)
-                - volume (USD)
-                - market_cap (USD)
-                - pct_change (daily % change in price)
-                - ma_3 (3-day moving average)
-                - ma_7 (7-day moving average)
-
-            Notes:
-            - Percentage change and moving averages assume the data is in chronological order. It is recommended to sort by date beforehand if not already sorted.
-            """
-
+        Returns:
+        --------
+        pandas.DataFrame
+            A DataFrame stored in self.df, with the following columns:
+            - date (converted from timestamp)
+            - coin_name
+            - price (USD)
+            - volume (USD)
+            - market_cap (USD)
+            - pct_change (daily % change in price)
+            - ma_3 (3-day moving average)
+            - ma_7 (7-day moving average)
+        """
         print(f"🧮 Processing historical price data...")
         prices = data['prices']
         volumes = data['total_volumes']
@@ -229,17 +224,15 @@ class CryptoCoin:
         return self.df
 
     def merge_on_date(self, base_df, extra_df, how='left'):
-        def merge_on_date(self, base_df, extra_df, how='left'):
-            """
-            Merge two DataFrames on their 'date' column, aligning Binance OHLC data into CoinGecko's dataset.
-            Returns:
+        """
+        Merge two DataFrames on their 'date' column, aligning Binance OHLC data into CoinGecko's dataset.
+        Returns:
             A new DataFrame with both datasets merged on the 'date' column.
-            Notes:
-            ------
-            - This function safely handles missing data by returning base_df unchanged if extra_df is None.
-            - For most use cases in this app, a left join ensures no loss of CoinGecko data if Binance data is partial.
-            """
-
+        Notes:
+        ------
+        - This function safely handles missing data by returning base_df unchanged if extra_df is None.
+        - For most use cases in this app, a left join ensures no loss of CoinGecko data if Binance data is partial.
+        """
         print("🔗 Merging Binance OHLC into main dataset...")
         if base_df is None or extra_df is None:
             print("⚠️ Cannot merge: one of the DataFrames is None.")
@@ -408,7 +401,7 @@ class CryptoCoin:
         ohlc_df = self.fetch_binance_ohlc(days)
         if ohlc_df is not None:
             self.df = self.merge_on_date(self.df, ohlc_df, how='left')
-            self.df[['open', 'high', 'low', 'close']] = self.df[['open', 'high', 'low', 'close']].ffill()
+            self.df[['open', 'high', 'low', 'close']] = self.df[['open', 'high', 'low', 'close']].ffill() #add
 
         # Step 5: store, plot, save
         self.store_to_db()
