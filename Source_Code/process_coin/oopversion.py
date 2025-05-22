@@ -15,8 +15,8 @@ class CryptoCoin:
         -----------
         coin_name : str
             The name of the cryptocurrency (e.g., 'bitcoin', 'ethereum').
-        db_config : dict, optional(db not needed when loading file from pickle file)
-            A dictionary with PostgreSQL connection details. If not provided, defaults to an empty dict.
+        db_config :  optional(db not needed when loading file from pickle file)
+            A dictionary with PostgreSQL connection details. If not provided, defaults to an empty dict but the 'process_coin' wont work .
         """
     def __init__(self, coin_name, db_config=None):
         self.coin_name = coin_name
@@ -53,21 +53,18 @@ class CryptoCoin:
 
     def get_binance_symbol(self):
         """
-        Retrieve the Binance trading symbol for the coin by looking it up in a local JSON file.
-
-        Notes:
-        ------
-        - Binance uses trading symbols (e.g., 'BTCUSDT', 'ETHUSDT'), whereas CoinGecko uses coin names
-          (e.g., 'bitcoin', 'ethereum').
-        - This method translates a CoinGecko-style coin name into a Binance-compatible symbol.
-        - I use both APIs because:
-            * CoinGecko provides historical price, volume, market cap, and metadata like supply and developer score.
-            * Binance provides OHLC (Open, High, Low, Close) trading data for more technical analysis.
-        - ThIS method expects a JSON file at ../Json-Files/binance_map.json containing mappings.
+        Retrieve Binance trading symbol for the coin by looking it up in a local JSON file.
         """
         try:
-            with open("../Json-Files/binance_map.json", "r") as f:
+            # Absolute path relative to this file's directory
+            base_dir = os.path.dirname(os.path.abspath(__file__))
+            json_path = os.path.join(base_dir, "..", "Json-Files", "binance_map.json")
+            json_path = os.path.normpath(json_path)
+            print(f"🔃 Loading Binance map ")
+
+            with open(json_path, "r") as f:
                 coin_map = json.load(f)
+
             return coin_map.get(self.coin_name.lower())
         except Exception as e:
             print(f"⚠️ Failed to load Binance symbol mapping: {e}")
@@ -304,34 +301,47 @@ class CryptoCoin:
         except Exception as e:
             print(f"⚠️ Error during data insert: {e}")
         finally:
-            conn.close()
+             conn.close()
 
-    def plot_data(self):
+
+
+    def plot_data(self, return_figure=False):
         print("📊 Plotting charts...")
         if self.df is None:
             print("⚠️ No data to plot. Please fetch and process the data first.")
-            return
-        plt.figure(figsize=(12, 8))
+            return None
+
+        fig = plt.figure(figsize=(12, 8))
+
         plt.subplot(2, 1, 1)
         plt.plot(self.df['date'], self.df['price'], label='Price (Close)', color='blue')
-        if 'open' in self.df: plt.plot(self.df['date'], self.df['open'], label='Open', linestyle='--', alpha=0.6)
-        if 'high' in self.df: plt.plot(self.df['date'], self.df['high'], label='High', linestyle=':', alpha=0.6)
-        if 'low' in self.df: plt.plot(self.df['date'], self.df['low'], label='Low', linestyle=':', alpha=0.6)
+        if 'open' in self.df:
+            plt.plot(self.df['date'], self.df['open'], label='Open', linestyle='--', alpha=0.6)
+        if 'high' in self.df:
+            plt.plot(self.df['date'], self.df['high'], label='High', linestyle=':', alpha=0.6)
+        if 'low' in self.df:
+            plt.plot(self.df['date'], self.df['low'], label='Low', linestyle=':', alpha=0.6)
         plt.plot(self.df['date'], self.df['ma_3'], label='3-Day MA', color='orange')
         plt.plot(self.df['date'], self.df['ma_7'], label='7-Day MA', color='purple')
         plt.xlabel('Date')
         plt.ylabel('Price (USD)')
         plt.title(f'{self.coin_name} OHLC + Moving Averages')
         plt.legend()
+
         plt.subplot(2, 1, 2)
         plt.plot(self.df['date'], self.df['pct_change'], label='Percentage Change', color='red')
         plt.xlabel('Date')
         plt.ylabel('Percentage Change (%)')
         plt.title(f'{self.coin_name} Daily % Change')
         plt.legend()
+
         plt.tight_layout()
-        plt.show()
-        print("✅ Plot displayed.")
+
+        if return_figure:
+            return fig
+        else:
+            plt.show()
+            print("✅ Plot displayed.")
 
     def save_to_pickle(self):
         # two levels up from this file: /Source_Code/process_coin/

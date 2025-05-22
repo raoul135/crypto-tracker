@@ -1,5 +1,5 @@
 from Source_Code.process_coin.oopversion import CryptoCoin
-from data_analysis import *
+from Source_Code.data_analysis.data_analysis import *
 
 
 bitcoin = CryptoCoin("bitcoin")
