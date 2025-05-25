@@ -4,10 +4,11 @@ import os
 import json
 from datetime import datetime
 from Source_Code.process_coin.oopversion import CryptoCoin
-from Source_Code.data_analysis.data_analysis import plot_volatility, plot_crossover,calculate_crossover_points
+from Source_Code.data_analysis.data_analysis import plot_volatility, plot_crossover,calculate_crossover_points,calculate_strength_score,plot_rsi,plot_volume_spikes
 from Source_Code.process_coin.db_utils import load_db_config
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import matplotlib.pyplot as plt
+
 
 PICKLE_DIR = "../Pickle Files"
 BINANCE_MAP_PATH = "../Source_Code/Json-Files/binance_map.json"
@@ -117,6 +118,15 @@ class CryptoGUI(tk.Tk):
         print_btn = ttk.Button(btn_frame, text="📝 Show DataFrame", command=self.show_dataframe)
         print_btn.grid(row=0, column=3, padx=5, pady=5)
 
+        strength_btn = ttk.Button(btn_frame, text="💪 Show Strength Score", command=self.show_strength_score)
+        strength_btn.grid(row=0, column=4, padx=5, pady=5)
+
+        rsi_btn = ttk.Button(btn_frame, text="📉 Show RSI Chart", command=self.plot_rsi)
+        rsi_btn.grid(row=0, column=5, padx=5, pady=5)
+
+        volume_spike_btn = ttk.Button(btn_frame, text="📊 Plot Volume Spikes", command=self.plot_volume_spikes)
+        volume_spike_btn.grid(row=0, column=6, padx=5, pady=5)
+
         # Date filter frame
         date_frame = ttk.Frame(self, padding=10)
         date_frame.pack(fill='x')
@@ -167,7 +177,7 @@ class CryptoGUI(tk.Tk):
                                background=status_bg, foreground=status_fg)
         status_bar.pack(fill='x', side='bottom')
 
-    # ... rest of your existing methods unchanged (check_coin, process_coin, refresh_coin_list, etc.) ...
+
 
     def check_coin(self):
         coin_name = self.search_entry.get().strip().lower()
@@ -299,6 +309,62 @@ class CryptoGUI(tk.Tk):
             messagebox.showwarning("No Data", "No data available to plot volatility.")
             self.status_var.set("No data for volatility.")
 
+    def plot_rsi(self):
+        coin_obj = self.load_coin_object()
+        if coin_obj and coin_obj.df is not None and not coin_obj.df.empty:
+            if 'rsi' not in coin_obj.df.columns:
+                messagebox.showwarning("Missing Data", "RSI has not been calculated for this coin.")
+                return
+
+            try:
+                fig = plot_rsi(coin_obj.df, coin_obj.coin_name, return_figure=True)
+                if fig:
+                    self.embed_plot(fig)
+                    self.status_var.set(f"Plotted RSI for {coin_obj.coin_name}.")
+                else:
+                    messagebox.showwarning("Plot Error", "Could not create RSI plot.")
+            except Exception as e:
+                messagebox.showerror("Plot Error", f"Failed to plot RSI:\n{e}")
+                self.status_var.set("RSI plot failed.")
+        else:
+            messagebox.showwarning("No Data", "No data available to plot RSI.")
+            self.status_var.set("No data to plot RSI.")
+
+    def show_strength_score(self):
+        coin_obj = self.load_coin_object()
+        if coin_obj and coin_obj.df is not None and not coin_obj.df.empty:
+            try:
+                df = coin_obj.df.dropna(subset=['ma_3', 'ma_7', 'volatility', 'rsi'])
+                if len(df) < 7:
+                    raise ValueError("Not enough recent rows with complete data to calculate strength score.")
+
+                score, label, breakdown = calculate_strength_score(df)
+
+                # Build breakdown string
+                breakdown_lines = [
+                    f"📊 Strength Score for {coin_obj.coin_name}: {score} ({label})",
+                    "----------------------------------------",
+                    f"Avg % Change: {breakdown['avg_pct_change']} → {breakdown['pct_change_contrib']}",
+                    f"Price vs MA7: {breakdown['last_price']} > {breakdown['ma_7']} → {breakdown['ma_7_contrib']}",
+                    f"Price vs MA3: {breakdown['last_price']} > {breakdown['ma_3']} → {breakdown['ma_3_contrib']}",
+                    f"Avg Volatility: {breakdown['avg_volatility']} → {breakdown['volatility_contrib']}",
+                    f"Bullish Crosses: {breakdown['bullish_crosses']} → {breakdown['bullish_contrib']}",
+                    f"Bearish Crosses: {breakdown['bearish_crosses']} → {breakdown['bearish_contrib']}",
+                    f"RSI: {breakdown['rsi']} → {breakdown['rsi_contrib']}",
+                    f"Volume Spikes: {breakdown['volume_spike_days']} → {breakdown['volume_spike_contrib']}",
+                ]
+                full_msg = "\n".join(breakdown_lines)
+
+                messagebox.showinfo("Strength Score Breakdown", full_msg)
+                self.status_var.set(f"Strength score for {coin_obj.coin_name}: {score} ({label})")
+
+            except Exception as e:
+                messagebox.showerror("Error", f"Failed to calculate strength score:\n{e}")
+                self.status_var.set("Error calculating strength score.")
+        else:
+            messagebox.showwarning("No Data", "Please load a coin first.")
+            self.status_var.set("No data to calculate strength.")
+
     def show_dataframe(self):
         coin_obj = self.load_coin_object()
         if coin_obj and coin_obj.df is not None and not coin_obj.df.empty:
@@ -316,6 +382,27 @@ class CryptoGUI(tk.Tk):
         else:
             messagebox.showwarning("No Data", "No data available to display.")
             self.status_var.set("No data to display.")
+
+    def plot_volume_spikes(self):
+        coin_obj = self.load_coin_object()
+        if coin_obj and coin_obj.df is not None and not coin_obj.df.empty:
+            if 'volume_spike' not in coin_obj.df.columns:
+                messagebox.showwarning("Missing Data", "Volume spikes not calculated for this coin.")
+                return
+
+            try:
+                fig = plot_volume_spikes(coin_obj.df, coin_obj.coin_name, return_figure=True)
+                if fig:
+                    self.embed_plot(fig)
+                    self.status_var.set(f"Plotted volume spikes for {coin_obj.coin_name}.")
+                else:
+                    messagebox.showwarning("Plot Error", "Could not generate volume spike plot.")
+            except Exception as e:
+                messagebox.showerror("Plot Error", f"Failed to plot volume spikes:\n{e}")
+                self.status_var.set("Volume spike plot failed.")
+        else:
+            messagebox.showwarning("No Data", "No data available to plot volume.")
+            self.status_var.set("No data to plot volume.")
 
     def show_data_for_date(self):
         date_str = self.date_entry.get().strip()
@@ -358,7 +445,6 @@ if __name__ == "__main__":
 
     app = CryptoGUI(db_config=db_config)
     app.mainloop()
-
 
 
 

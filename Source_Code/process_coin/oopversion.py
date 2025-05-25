@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import pickle
 import os
 import json
-
+from Source_Code.data_analysis.data_analysis import enrich_coin_dataframe,calculate_rsi,detect_volume_spike,apply_strength_scores
 class CryptoCoin:
     """
         Initialize a CryptoCoin object for fetching, processing, and storing cryptocurrency data.
@@ -214,9 +214,6 @@ class CryptoCoin:
                 'date': date
             })
         self.df = pd.DataFrame(processed_data)
-        self.df['pct_change'] = self.df['price'].pct_change() * 100 # calculate daily % change in price based on previous row('.pct_change()' inbuild function)
-        self.df['ma_3'] = self.df['price'].rolling(window=3).mean()
-        self.df['ma_7'] = self.df['price'].rolling(window=7).mean()
         print("✅ Data processed.")
         return self.df
 
@@ -250,15 +247,15 @@ class CryptoCoin:
                 coin_id = cur.fetchone()[0] # corresponds to id
 
                 # Insert crypto_prices
-                price_data = [                                          # Prepare all rows in self.df for bulk insert into crypto_prices (1 tuple per day)
+                price_data = [
                     (
                         coin_id, row['date'], row['price'], row['volume'], row['market_cap'],
                         row['pct_change'], row['ma_3'], row['ma_7'],
-                        row.get('open'), row.get('high'), row.get('low'), row.get('close')
+                        row.get('open'), row.get('high'), row.get('low'), row.get('close'),
+                        row.get('volatility'), row.get('bullish_cross'), row.get('bearish_cross'), row.get('rsi')
                     )
-                    for _, row in self.df.iterrows()   # just the row, skip the index
+                    for _, row in self.df.iterrows()
                 ]
-
 
                 # Bulk insert all price rows; if a row already exists for this coin/date,
                 # update only OHLC values — but only if the new values are not null
@@ -266,13 +263,16 @@ class CryptoCoin:
                 cur.executemany("""
                     INSERT INTO crypto_data.crypto_prices
                     (coin_id, date, price_usd, volume, market_cap, pct_change, ma_3, ma_7,
-                     open_price, high_price, low_price, close_price)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                     open_price, high_price, low_price, close_price,
+                     volatility, bullish_cross, bearish_cross,rsi)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+
                     ON CONFLICT (coin_id, date) DO UPDATE SET
                         open_price = COALESCE(EXCLUDED.open_price, crypto_data.crypto_prices.open_price),
                         high_price = COALESCE(EXCLUDED.high_price, crypto_data.crypto_prices.high_price),
                         low_price  = COALESCE(EXCLUDED.low_price,  crypto_data.crypto_prices.low_price),
-                        close_price= COALESCE(EXCLUDED.close_price,crypto_data.crypto_prices.close_price)
+                        close_price= COALESCE(EXCLUDED.close_price,crypto_data.crypto_prices.close_price),
+                        rsi = COALESCE(EXCLUDED.rsi, crypto_data.crypto_prices.rsi)
                 """, price_data)
 
                 # Insert coin_metrics (if any values exist)
@@ -411,11 +411,19 @@ class CryptoCoin:
         ohlc_df = self.fetch_binance_ohlc(days)
         if ohlc_df is not None:
             self.df = self.merge_on_date(self.df, ohlc_df, how='left')
-            self.df[['open', 'high', 'low', 'close']] = self.df[['open', 'high', 'low', 'close']].ffill() #add
-
-        # Step 5: store, plot, save
+            self.df[['open', 'high', 'low', 'close']] = self.df[['open', 'high', 'low', 'close']].ffill()
+            # 🧹 Ensure only one row per date after merging CoinGecko and Binance data
+            # Sometimes both sources include the current day, which can cause duplicate dates
+            self.df = self.df.drop_duplicates(subset='date', keep='last')
+        # ✅ Step 5: Enrich the DataFrame
+        self.df = enrich_coin_dataframe(self.df)
+        # Step 6: calculate_rsi
+        self.df = calculate_rsi(self.df)
+        # Step 7: detect_volume_spike
+        self.df = detect_volume_spike(self.df)
+        df = apply_strength_scores(self.df)
+        # Step 8: store, plot, save
         self.store_to_db()
-        self.plot_data()
         self.save_to_pickle()
         return self.df
 

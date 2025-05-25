@@ -1,3 +1,9 @@
+
+![img.png](img.png)
+
+
+
+
 # 🪙 CryptoCoin Data Tracker (College Project – Work in Progress)
 
 This is a personal learning project built during a Python Developer course.  
