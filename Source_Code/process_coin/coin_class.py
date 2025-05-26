@@ -18,7 +18,7 @@ class CryptoCoin(CoinAPIHandler,CoinDataProcessor):
             A dictionary with PostgreSQL connection details. If not provided, defaults to an empty dict but the 'process_coin' wont work .
         """
     def __init__(self, coin_name, db_config=None):
-        super().__init__(coin_name)  # initializes CoinAPIHandler
+        super().__init__(coin_name)  # initializes CoinAPIHandler,CoinDataProcessor does not have a an __init__it only contains functions so no need
         self.db_config = db_config or {}
         self.df = None       #using df for for time series data
         self.details = {}    #using dict for non time serie data

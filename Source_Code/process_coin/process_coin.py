@@ -17,16 +17,16 @@ def process_single_coin(coin_name, db_config):
     crypto_coin.process_and_store(days=365)
     return crypto_coin
 
-litecoin = process_single_coin('litecoin', db_config)
-score, label, breakdown = calculate_strength_score(litecoin.df)
-print(litecoin.df.info())
+gala = process_single_coin('gala', db_config)
+score, label, breakdown = calculate_strength_score(gala.df)
+print(gala.df.info())
 print(f"Strength Score: {score} ({label})")
 for key, value in breakdown.items():
     print(f"{key}: {value}")
 
-print(litecoin.df)
+print(gala.df)
 
-print(check_crossover(litecoin.df))
+print(check_crossover(gala.df))
 
 
 
