@@ -1,13 +1,12 @@
-import requests
+import os
+import pickle
 import pandas as pd
-import psycopg2
 from datetime import datetime
 import matplotlib.pyplot as plt
-import pickle
-import os
-import json
-from Source_Code.data_analysis.data_analysis import enrich_coin_dataframe,calculate_rsi,detect_volume_spike,apply_strength_scores
-class CryptoCoin:
+import psycopg2
+from Source_Code.process_coin.coin_api_handler import CoinAPIHandler
+from Source_Code.data_analysis.coin_processor import CoinDataProcessor
+class CryptoCoin(CoinAPIHandler,CoinDataProcessor):
     """
         Initialize a CryptoCoin object for fetching, processing, and storing cryptocurrency data.
 
@@ -19,7 +18,7 @@ class CryptoCoin:
             A dictionary with PostgreSQL connection details. If not provided, defaults to an empty dict but the 'process_coin' wont work .
         """
     def __init__(self, coin_name, db_config=None):
-        self.coin_name = coin_name
+        super().__init__(coin_name)  # initializes CoinAPIHandler
         self.db_config = db_config or {}
         self.df = None       #using df for for time series data
         self.details = {}    #using dict for non time serie data
@@ -51,129 +50,6 @@ class CryptoCoin:
             print(f"⚠️ Error connecting to the database: {e}")
             raise
 
-    def get_binance_symbol(self):
-        """
-        Retrieve Binance trading symbol for the coin by looking it up in a local JSON file.
-        """
-        try:
-            # Absolute path relative to this file's directory
-            base_dir = os.path.dirname(os.path.abspath(__file__))
-            json_path = os.path.join(base_dir, "..", "Json-Files", "binance_map.json")
-            json_path = os.path.normpath(json_path)
-            print(f"🔃 Loading Binance map ")
-
-            with open(json_path, "r") as f:
-                coin_map = json.load(f)
-
-            return coin_map.get(self.coin_name.lower())
-        except Exception as e:
-            print(f"⚠️ Failed to load Binance symbol mapping: {e}")
-            return None
-
-    def fetch_data(self, days='max'):
-        """
-           Fetch daily historical price, volume, and market cap data for the coin from the CoinGecko API.
-
-           Parameters:
-           -----------
-           days : str or int, optional
-               The number of days to fetch data for. Can be a number (e.g., 365) or 'max' for full history.
-               Default is 'max'.
-           Returns: A JSON dictionary containing lists of prices, volumes, and market caps.
-           Notes:
-           - This method interacts with CoinGecko's /market_chart endpoint.
-           - It retrieves time-series data for price, total volume, and market cap in USD.
-           """
-        print(f"🌐 Fetching price/volume/market cap for {self.coin_name}...")
-        url = f"https://api.coingecko.com/api/v3/coins/{self.coin_name}/market_chart"
-        params = {
-            'vs_currency': 'usd',
-            'days': str(days),
-            'interval': 'daily'
-        }
-        try:
-            response = requests.get(url, params=params,timeout=(5, 15))
-            response.raise_for_status()
-            print(f"✅ Fetched main chart data for {self.coin_name}")
-            return response.json()
-        except requests.exceptions.Timeout:
-            print(f"⏳ Request timed out while fetching details for {self.coin_name}. Skipping...")
-        except requests.exceptions.RequestException as e:
-            print(f"⚠️ Error fetching data for {self.coin_name}: {e}")
-            raise
-
-    def fetch_coin_details(self):
-        """
-            Fetch metadata details for the coin from the CoinGecko API and store them in the coins self.details dictionary.
-            Notes:
-            ------
-            - This method complements fetch_data() by retrieving non-time-series metadata.
-        """
-        print(f"🔎 Fetching coin details for {self.coin_name}...")
-        url = f"https://api.coingecko.com/api/v3/coins/{self.coin_name}"
-        try:
-            response = requests.get(url,timeout=(5, 15))
-            response.raise_for_status()
-            data = response.json()
-            self.details = {
-                'circulating_supply': data.get('market_data', {}).get('circulating_supply'),#return an empty dictionary {} instead of crashing.
-                'total_supply': data.get('market_data', {}).get('total_supply'),
-                'developer_score': data.get('developer_score'),
-                'social_score': data.get('community_data', {}).get('twitter_followers')
-            }
-            print(f"✅ Fetched coin details for {self.coin_name}")
-
-            if self.details['developer_score'] is None:
-                print("ℹ️ Developer score is missing (null in API).")
-            if self.details['social_score'] is None:
-                print("ℹ️ Social score is missing (null in API).")
-        except requests.exceptions.Timeout:
-            print(f"⏳ Request timed out while fetching details for {self.coin_name}. Skipping...")
-            self.details = {}
-        except requests.exceptions.RequestException as e:
-            print(f"⚠️ Error fetching coin details: {e}")
-            self.details = {}
-
-    def fetch_binance_ohlc(self, days=365):
-        """
-         Fetch daily OHLC (Open, High, Low, Close) trading data for the coin from the Binance API.
-         Returns:pandas.DataFrame or None
-             A DataFrame containing ['date', 'open', 'high', 'low', 'close'] columns,with all numeric fields converted to floats
-         Notes:
-         - Binance returns OHLC data as a list of 12 values per day. This method keeps only the
-           first 5: timestamp (converted to date), open, high, low, and close.
-         - The 'date' column is derived from the 'open_time' field (in milliseconds) and is
-           used later for merging with CoinGecko data.
-         - Requires a valid Binance symbol, loaded via the local symbol mapping file (see get_binance_symbol()).
-         """
-        symbol = self.get_binance_symbol()
-        if not symbol:
-            print(f"⚠️ No Binance symbol mapping for '{self.coin_name}'")
-            return None
-
-        print(f"📈 Fetching OHLC data from Binance for {symbol}...")
-        url = "https://api.binance.com/api/v3/klines"
-        params = {
-            'symbol': symbol,
-            'interval': '1d',
-            'limit': days
-        }
-        try:
-            response = requests.get(url, params=params,timeout=(5, 15))
-            response.raise_for_status()
-            data = response.json()    #binance return list of lists not dictionary
-            df = pd.DataFrame(data, columns=[
-                'open_time', 'open', 'high', 'low', 'close', 'binance_volume',
-                '_', '_', '_', '_', '_', '_'
-            ])#reason for '_'  is response has 12 columns and i am only planning to use 6 of them
-            df['date'] = pd.to_datetime(df['open_time'], unit='ms').dt.date    # Converts the 'open_time' column (which is in milliseconds since Unix epoch) and keeping date not time
-            df = df[['date', 'open', 'high', 'low', 'close']].copy()           # makes copy and keeps only 6 neccesary columns
-            df[['open', 'high', 'low', 'close']] = df[['open', 'high', 'low', 'close']].astype(float) # need to convert as api returns  values as strings
-            print(f"✅ Binance OHLC data fetched for {symbol}")
-            return df
-        except requests.exceptions.RequestException as e:
-            print(f"⚠️ Error fetching Binance OHLC for {self.coin_name}: {e}")
-            return None
 
     def process_data(self, data):
         """
@@ -395,35 +271,40 @@ class CryptoCoin:
     def process_and_store(self, days=365):
         print(f"Fetching and processing data for {self.coin_name}...")
 
-        # Step 1: fetch historical price data
+        # Step 1: Fetch historical price data from CoinGecko
         raw_data = self.fetch_data(days)
         if raw_data is None:
             print(f"❌ No price data available for {self.coin_name}. Aborting.")
-            return  # Stop further processing
+            return
 
-        # Step 2: process price data
+        # Step 2: Process and convert to DataFrame
         self.process_data(raw_data)
 
-        # Step 3: fetch metadata
+        # Step 3: Fetch metadata (not stored in df but useful later)
         self.fetch_coin_details()
 
         # Step 4: fetch OHLC data from Binance
         ohlc_df = self.fetch_binance_ohlc(days)
         if ohlc_df is not None:
+            # ✅ FIX: Normalize date formats before merging
+            self.df['date'] = pd.to_datetime(self.df['date']).dt.date
+            ohlc_df['date'] = pd.to_datetime(ohlc_df['date']).dt.date
+
             self.df = self.merge_on_date(self.df, ohlc_df, how='left')
             self.df[['open', 'high', 'low', 'close']] = self.df[['open', 'high', 'low', 'close']].ffill()
-            # 🧹 Ensure only one row per date after merging CoinGecko and Binance data
-            # Sometimes both sources include the current day, which can cause duplicate dates
             self.df = self.df.drop_duplicates(subset='date', keep='last')
-        # ✅ Step 5: Enrich the DataFrame
-        self.df = enrich_coin_dataframe(self.df)
-        # Step 6: calculate_rsi
-        self.df = calculate_rsi(self.df)
-        # Step 7: detect_volume_spike
-        self.df = detect_volume_spike(self.df)
-        df = apply_strength_scores(self.df)
-        # Step 8: store, plot, save
+
+        # Step 5: Enrich DataFrame using inherited methods
+        self.df = self.enrich_coin_dataframe(self.df)
+        self.df = self.calculate_rsi(self.df)
+        self.df = self.detect_volume_spike(self.df)
+        self.df = self.apply_strength_scores(self.df)
+
+        # Step 6: Store to database and save to pickle
         self.store_to_db()
         self.save_to_pickle()
+
         return self.df
+
+
 

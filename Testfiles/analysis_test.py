@@ -1,4 +1,4 @@
-from Source_Code.process_coin.oopversion import CryptoCoin
+from Source_Code.process_coin.coin_class import CryptoCoin
 from Source_Code.data_analysis.data_analysis import *
 
 

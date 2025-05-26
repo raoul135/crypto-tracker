@@ -3,8 +3,8 @@ from tkinter import ttk, messagebox, scrolledtext
 import os
 import json
 from datetime import datetime
-from Source_Code.process_coin.oopversion import CryptoCoin
-from Source_Code.data_analysis.data_analysis import plot_volatility, plot_crossover,calculate_crossover_points,calculate_strength_score,plot_rsi,plot_volume_spikes
+from Source_Code.process_coin.coin_class import CryptoCoin
+from Source_Code.data_analysis.data_analysis import plot_volatility, plot_crossover,calculate_strength_score,plot_rsi,plot_volume_spikes
 from Source_Code.process_coin.db_utils import load_db_config
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import matplotlib.pyplot as plt
@@ -276,9 +276,6 @@ class CryptoGUI(tk.Tk):
         coin_obj = self.load_coin_object()
         if coin_obj and coin_obj.df is not None and not coin_obj.df.empty:
             try:
-                # Calculate crossover points before plotting
-                coin_obj.df = calculate_crossover_points(coin_obj.df)
-
                 fig = plot_crossover(coin_obj.df, coin_obj.coin_name, return_figure=True)
                 if fig:
                     self.embed_plot(fig)
