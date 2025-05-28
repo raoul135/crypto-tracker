@@ -5,7 +5,7 @@ from datetime import datetime
 import matplotlib.pyplot as plt
 import psycopg2
 from Source_Code.process_coin.coin_api_handler import CoinAPIHandler
-from Source_Code.data_analysis.coin_processor import CoinDataProcessor
+from Source_Code.coin_insights.coin_dataframe_builder import CoinDataProcessor
 class CryptoCoin(CoinAPIHandler,CoinDataProcessor):
     """
         Initialize a CryptoCoin object for fetching, processing, and storing cryptocurrency data.
@@ -51,63 +51,6 @@ class CryptoCoin(CoinAPIHandler,CoinDataProcessor):
             raise
 
 
-    def process_data(self, data):
-        """
-        Processes raw historical data from the CoinGecko API into a clean pandas DataFrame.
-
-        Parameters:
-        -----------
-        data : dict  returned from the CoinGecko `/market_chart` endpoint.
-
-        Returns:
-        --------
-        pandas.DataFrame
-            A DataFrame stored in self.df, with the following columns:
-            - date (converted from timestamp)
-            - coin_name
-            - price (USD)
-            - volume (USD)
-            - market_cap (USD)
-            - pct_change (daily % change in price)
-            - ma_3 (3-day moving average)
-            - ma_7 (7-day moving average)
-        """
-        print(f"🧮 Processing historical price data...")
-        prices = data['prices']
-        volumes = data['total_volumes']
-        market_caps = data['market_caps']
-        processed_data = []
-        for i in range(len(prices)):
-            date = datetime.utcfromtimestamp(prices[i][0] / 1000).date()
-            price = prices[i][1]
-            volume = volumes[i][1] if i < len(volumes) else None  # no need for i == len because highest valid index is len - 1(index 0)
-            market_cap = market_caps[i][1] if i < len(market_caps) else None
-            processed_data.append({
-                'coin_name': self.coin_name,
-                'price': price,
-                'volume': volume,
-                'market_cap': market_cap,
-                'date': date
-            })
-        self.df = pd.DataFrame(processed_data)
-        print("✅ Data processed.")
-        return self.df
-
-    def merge_on_date(self, base_df, extra_df, how='left'):
-        """
-        Merge two DataFrames on their 'date' column, aligning Binance OHLC data into CoinGecko's dataset.
-        Returns:
-            A new DataFrame with both datasets merged on the 'date' column.
-        Notes:
-        ------
-        - This function safely handles missing data by returning base_df unchanged if extra_df is None.
-        - For most use cases in this app, a left join ensures no loss of CoinGecko data if Binance data is partial.
-        """
-        print("🔗 Merging Binance OHLC into main dataset...")
-        if base_df is None or extra_df is None:
-            print("⚠️ Cannot merge: one of the DataFrames is None.")
-            return base_df
-        return pd.merge(base_df, extra_df, on='date', how=how)
 
     def store_to_db(self):
         try:
@@ -180,45 +123,6 @@ class CryptoCoin(CoinAPIHandler,CoinDataProcessor):
              conn.close()
 
 
-
-    def plot_data(self, return_figure=False):
-        print("📊 Plotting charts...")
-        if self.df is None:
-            print("⚠️ No data to plot. Please fetch and process the data first.")
-            return None
-
-        fig = plt.figure(figsize=(12, 8))
-
-        plt.subplot(2, 1, 1)
-        plt.plot(self.df['date'], self.df['price'], label='Price (Close)', color='blue')
-        if 'open' in self.df:
-            plt.plot(self.df['date'], self.df['open'], label='Open', linestyle='--', alpha=0.6)
-        if 'high' in self.df:
-            plt.plot(self.df['date'], self.df['high'], label='High', linestyle=':', alpha=0.6)
-        if 'low' in self.df:
-            plt.plot(self.df['date'], self.df['low'], label='Low', linestyle=':', alpha=0.6)
-        plt.plot(self.df['date'], self.df['ma_3'], label='3-Day MA', color='orange')
-        plt.plot(self.df['date'], self.df['ma_7'], label='7-Day MA', color='purple')
-        plt.xlabel('Date')
-        plt.ylabel('Price (USD)')
-        plt.title(f'{self.coin_name} OHLC + Moving Averages')
-        plt.legend()
-
-        plt.subplot(2, 1, 2)
-        plt.plot(self.df['date'], self.df['pct_change'], label='Percentage Change', color='red')
-        plt.xlabel('Date')
-        plt.ylabel('Percentage Change (%)')
-        plt.title(f'{self.coin_name} Daily % Change')
-        plt.legend()
-
-        plt.tight_layout()
-
-        if return_figure:
-            return fig
-        else:
-            plt.show()
-            print("✅ Plot displayed.")
-
     def save_to_pickle(self):
         # two levels up from this file: /Source_Code/process_coin/
         base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../'))
@@ -281,7 +185,10 @@ class CryptoCoin(CoinAPIHandler,CoinDataProcessor):
         self.process_data(raw_data)
 
         # Step 3: Fetch metadata (not stored in df but useful later)
-        self.fetch_coin_details()
+        # Step 3: Fetch metadata and inject into DataFrame
+        self.details = self.fetch_coin_details()
+        for key in ['circulating_supply', 'total_supply']:
+            self.df[key] = self.details.get(key)
 
         # Step 4: fetch OHLC data from Binance
         ohlc_df = self.fetch_binance_ohlc(days)

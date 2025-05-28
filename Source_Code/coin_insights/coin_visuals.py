@@ -57,6 +57,47 @@ def plot_crossover(df, coin_name='', return_figure=False):
     else:
         plt.show()
 
+def plot_data(df, coin_name='', return_figure=False):
+    if df is None or df.empty:
+        print("⚠️ No data to plot.")
+        return None
+
+    fig = plt.figure(figsize=(12, 8))
+
+    # Price and OHLC
+    plt.subplot(2, 1, 1)
+    plt.plot(df['date'], df['price'], label='Price (Close)', color='blue')
+    if 'open' in df:
+        plt.plot(df['date'], df['open'], label='Open', linestyle='--', alpha=0.6)
+    if 'high' in df:
+        plt.plot(df['date'], df['high'], label='High', linestyle=':', alpha=0.6)
+    if 'low' in df:
+        plt.plot(df['date'], df['low'], label='Low', linestyle=':', alpha=0.6)
+    if 'ma_3' in df:
+        plt.plot(df['date'], df['ma_3'], label='3-Day MA', color='orange')
+    if 'ma_7' in df:
+        plt.plot(df['date'], df['ma_7'], label='7-Day MA', color='purple')
+    plt.xlabel('Date')
+    plt.ylabel('Price (USD)')
+    plt.title(f'{coin_name.upper()} - OHLC + Moving Averages')
+    plt.legend()
+
+    # Percentage Change
+    plt.subplot(2, 1, 2)
+    if 'pct_change' in df:
+        plt.plot(df['date'], df['pct_change'], label='Percentage Change', color='red')
+        plt.xlabel('Date')
+        plt.ylabel('Percentage Change (%)')
+        plt.title(f'{coin_name.upper()} - Daily % Change')
+        plt.legend()
+
+    plt.tight_layout()
+
+    if return_figure:
+        return fig
+    else:
+        plt.show()
+        print("✅ Plot displayed.")
 
 def plot_rsi(df, coin_name='', return_figure=False):
     if 'rsi' not in df.columns:

@@ -51,7 +51,7 @@ class CoinAPIHandler:
             return {
                 'circulating_supply': data.get('market_data', {}).get('circulating_supply'),
                 'total_supply': data.get('market_data', {}).get('total_supply'),
-                'developer_score': data.get('developer_score'),
+                'developer_score': data.get('developer_data', {}).get('developer_score'),
                 'social_score': data.get('community_data', {}).get('twitter_followers')
             }
         except requests.exceptions.Timeout:

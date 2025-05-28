@@ -4,7 +4,7 @@ import os
 import json
 from datetime import datetime
 from Source_Code.process_coin.coin_class import CryptoCoin
-from Source_Code.data_analysis.data_analysis import plot_volatility, plot_crossover,calculate_strength_score,plot_rsi,plot_volume_spikes
+from Source_Code.coin_insights.coin_visuals import plot_volatility, plot_crossover,calculate_strength_score,plot_rsi,plot_volume_spikes,plot_data
 from Source_Code.process_coin.db_utils import load_db_config
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import matplotlib.pyplot as plt
@@ -259,7 +259,7 @@ class CryptoGUI(tk.Tk):
         coin_obj = self.load_coin_object()
         if coin_obj and coin_obj.df is not None and not coin_obj.df.empty:
             try:
-                fig = coin_obj.plot_data(return_figure=True)  # must update your plot_data to support return_figure=True
+                fig = plot_data(coin_obj.df, coin_obj.coin_name, return_figure=True)
                 if fig:
                     self.embed_plot(fig)
                     self.status_var.set(f"Plotted price data for {coin_obj.coin_name}.")
