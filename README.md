@@ -4,40 +4,112 @@
 
 
 
-# 🪙 CryptoCoin Data Tracker – Python-Powered Market Intelligence
+# 🧠 Crypto-Tracker: A Python-Based Cryptocurrency Analysis App
 
-**CryptoCoin Data Tracker** is a robust, Python-based application for retrieving, analyzing, storing, and visualizing cryptocurrency data.  
-It integrates live market feeds from CoinGecko and Binance, leverages PostgreSQL for structured storage, and provides an intuitive GUI for interactive exploration and analysis.
-
----
-
-## 🚀 Key Features
-
-- 🔗 **Real-Time Data Integration**  
-  Fetches daily price, volume, and market cap from CoinGecko  
-  Pulls OHLC (open, high, low, close) data directly from Binance when available
-
-- 📊 **Technical Analysis Indicators**  
-  - Daily % change  
-  - 3-day and 7-day Simple Moving Averages (SMA)  
-  - Rolling volatility  
-  - RSI (Relative Strength Index)  
-  - Bullish/Bearish crossover detection  
-  - Volume spike detection  
-  - Multi-metric strength scoring system
-
-- 💾 **Persistent Storage**  
-  - Data is stored in a PostgreSQL database  
-  - Pickle-based local caching for fast reloads
-
-- 🖥 **Interactive GUI (Tkinter)**  
-  - Select and visualize coins from dropdown  
-  - Plot trends, crossover points, RSI, volatility, and strength score  
-  - Retrieve past data for specific dates  
-  - Modern styling with integrated visuals
+**Author:** Raoul Elevitsky  
+**Course:** Python Data Developer 2025  
+**Final Submission Date:** June 20, 2025  
+**GitHub:** [Final-Project-2025](https://github.com/raoul135/Final-Project-2025.git)
 
 ---
 
+## 📌 Project Summary
+
+**Crypto-Tracker** is a full-stack Python application built for analyzing, visualizing, and interacting with real-world cryptocurrency data. Powered by data from **CoinGecko** and **Binance**, the app processes and enriches this data with technical indicators and presents it through a dynamic **Tkinter GUI** and insightful **matplotlib** plots.
+
+This project serves as an educational tool for exploring key programming and data analysis concepts while offering a functional, user-friendly crypto tracker.
+
+---
+
+## 🎯 Objectives
+
+This project was created to:
+
+- Apply the full range of skills learned in the Python Data Developer course.
+- Work with real-world cryptocurrency APIs.
+- Practice end-to-end data processing with pandas and NumPy.
+- Design a GUI application with interactive charts.
+- Store and manage historical data using PostgreSQL and Pickle.
+- Explore personal interest in crypto markets through programming.
+
+---
+
+## 🛠️ Features
+
+✅ **API Integration**  
+Fetches metadata and OHLC (Open, High, Low, Close) prices using:
+- **CoinGecko API** – metadata, price, volume, market cap
+- **Binance API** – historical OHLC prices
+
+✅ **Financial Indicators**
+- Percentage price change
+- 3-day and 7-day moving averages
+- Rolling volatility
+- RSI and volume spikes
+- Bullish/Bearish crossovers
+- Strength score with breakdown
+
+✅ **Visualization**
+- Time series plots of price and volatility
+- MA crossovers with signal markers
+- Descriptive price statistics
+
+✅ **Storage**
+- Save and load coins with `.pkl` files
+- Insert into normalized PostgreSQL tables with conflict handling
+
+✅ **GUI Interface (Tkinter)**
+- Dropdown for coin selection
+- Real-time score reports
+- Buttons to visualize indicators
+- Input to search and process new coins
+- Expandable window layout
+
+---
+
+## 🧱 Technologies
+
+| Category       | Stack Used |
+|----------------|------------|
+| **Language**   | Python 3    |
+| **APIs**       | CoinGecko, Binance |
+| **Data Analysis** | pandas, NumPy |
+| **Visualization** | matplotlib |
+| **GUI**        | Tkinter |
+| **Database**   | PostgreSQL, psycopg2 |
+| **Storage**    | Pickle files |
+| **Version Control** | Git + GitHub |
+
+---
+
+## 🧩 Architecture Overview
+
+### 🧠 `CryptoCoin` Class
+- Central class that integrates:
+  - API handling (`CoinAPIHandler`)
+  - Data processing (`CoinDataProcessor`)
+- Key Methods:
+  - `process_and_store()`
+  - `store_to_db()`, `load_from_pickle()`
+  - `apply_strength_scores()`
+
+### 🗃️ Database Design
+- **`coins` table**: stores metadata
+- **`crypto_prices` table**: composite PK (`coin_id`, `date`), includes prices, indicators, and crossover flags
+- **`coin_metrics` table**: includes supply and developer/social scores
+- **Conflict handling**: partial updates using `COALESCE()` to retain existing values
+
+### 📊 Plotting Functions
+- `plot_volatility()`
+- `plot_crossover()`
+- `describe_price_stats()`
+
+### 🧪 GUI Layout
+- Live display of recent data and scores
+- Scrollable and dynamic layout
+- Event-driven updates with real-time feedback
+
+---
 ## 📁 Project Structure
 
 
