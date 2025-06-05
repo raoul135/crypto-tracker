@@ -106,7 +106,7 @@ To load, view, and analyze stored coin data:
 python G_U_I/Gui_Test.py
 
    ```bash
-   python G_U_I/Gui_Test.py
+   python G_U_I/Crypto_Gui.py
    ```
 
 ---

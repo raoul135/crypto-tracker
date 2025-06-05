@@ -1,6 +1,27 @@
 import matplotlib.pyplot as plt
 import pandas as pd
 
+def plot_volume_bar(df, coin_name='', return_figure=False):
+    if 'volume' not in df.columns:
+        print("⚠️ 'volume' column not found in DataFrame.")
+        return None
+
+    fig, ax = plt.subplots(figsize=(12, 5))
+
+    ax.bar(df['date'], df['volume'], color='steelblue', width=1.0, edgecolor='black')
+
+    ax.set_title(f"{coin_name.upper()} - Daily Trading Volume")
+    ax.set_xlabel("Date")
+    ax.set_ylabel("Volume (USD)")
+    ax.grid(True, axis='y', linestyle='--', alpha=0.6)
+
+    if return_figure:
+        return fig
+    else:
+        plt.tight_layout()
+        plt.show()
+
+
 
 def check_crossover(df):
     """
@@ -179,6 +200,7 @@ def calculate_strength_score(df_chunk):
     score = 0
     breakdown = {}
 
+    # Average percent change
     avg_pct_change = df_chunk['pct_change'].mean()
     breakdown['avg_pct_change'] = round(avg_pct_change, 2)
     if avg_pct_change > 0:
@@ -187,6 +209,7 @@ def calculate_strength_score(df_chunk):
     else:
         breakdown['pct_change_contrib'] = "+0 (no trend)"
 
+    # Latest values
     ma_3 = df_chunk['ma_3'].iloc[-1]
     ma_7 = df_chunk['ma_7'].iloc[-1]
     price = df_chunk['price'].iloc[-1]
@@ -207,6 +230,7 @@ def calculate_strength_score(df_chunk):
     else:
         breakdown['ma_3_contrib'] = "+0 (below MA3)"
 
+    # Volatility
     avg_volatility = df_chunk['volatility'].mean()
     breakdown['avg_volatility'] = round(avg_volatility, 2)
     if avg_volatility < 5:
@@ -215,6 +239,7 @@ def calculate_strength_score(df_chunk):
     else:
         breakdown['volatility_contrib'] = "+0"
 
+    # Crossovers
     bullish = df_chunk['bullish_cross'].sum()
     bearish = df_chunk['bearish_cross'].sum()
     score += 0.5 * bullish
@@ -224,6 +249,7 @@ def calculate_strength_score(df_chunk):
     breakdown['bullish_contrib'] = f"+{0.5 * bullish:.1f}"
     breakdown['bearish_contrib'] = f"-{0.5 * bearish:.1f}"
 
+    # RSI
     rsi = df_chunk['rsi'].iloc[-1]
     breakdown['rsi'] = round(rsi, 2)
     if rsi > 70:
@@ -236,6 +262,7 @@ def calculate_strength_score(df_chunk):
         score += 0.5
         breakdown['rsi_contrib'] = "+0.5 (neutral)"
 
+    # Volume Spike
     if 'volume_spike' in df_chunk.columns:
         spikes = df_chunk['volume_spike'].sum()
         breakdown['volume_spike_days'] = int(spikes)
@@ -248,6 +275,20 @@ def calculate_strength_score(df_chunk):
         else:
             breakdown['volume_spike_contrib'] = "+0 (no spike)"
 
+    # 🔥 Price Percentile (latest price vs all previous in chunk)
+    percentile = (df_chunk['price'] < price).mean() * 100
+    breakdown['price_percentile'] = round(percentile, 1)
+
+    if percentile < 25:
+        score += 1
+        breakdown['percentile_contrib'] = "+1 (low percentile - possibly undervalued)"
+    elif percentile > 75:
+        score -= 0.5
+        breakdown['percentile_contrib'] = "-0.5 (high percentile - possibly overbought)"
+    else:
+        breakdown['percentile_contrib'] = "+0 (neutral range)"
+
+    # Final label
     score = round(score, 2)
     if score >= 3.5:
         label = "🔥 Strong / Bullish"
@@ -265,4 +306,14 @@ def describe_price_stats(df):
     print("📊 Descriptive statistics for price:\n")
     print(df['price'].describe())
 
+    print("\n💡 Extra Metrics:")
+    print(f"Price Range: {df['price'].max() - df['price'].min():.2f}")
+    print(f"Mean % Change: {df['pct_change'].mean():.2f}%")
+    print(f"Max % Change: {df['pct_change'].max():.2f}%")
+    print(f"Min % Change: {df['pct_change'].min():.2f}%")
+    print(f"Standard Deviation: {df['price'].std():.2f}")
+    print(f"Rolling Volatility (last 7d): {df['volatility'].tail(7).mean():.2f}")
+    print(f"Latest RSI: {df['rsi'].iloc[-1]:.2f}")
+    print(f"Bullish Crosses: {df['bullish_cross'].sum()}")
+    print(f"Bearish Crosses: {df['bearish_cross'].sum()}")
 

@@ -4,10 +4,10 @@ import os
 import json
 from datetime import datetime
 from Source_Code.process_coin.coin_class import CryptoCoin
-from Source_Code.coin_insights.coin_visuals import plot_volatility, plot_crossover,calculate_strength_score,plot_rsi,plot_volume_spikes,plot_data
+from Source_Code.coin_insights.coin_visuals import plot_volatility, plot_crossover,calculate_strength_score,plot_rsi,plot_volume_spikes,plot_data,plot_volume_bar
 from Source_Code.process_coin.db_utils import load_db_config
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
-import matplotlib.pyplot as plt
+
 
 
 PICKLE_DIR = "../Pickle Files"
@@ -127,6 +127,9 @@ class CryptoGUI(tk.Tk):
         volume_spike_btn = ttk.Button(btn_frame, text="📊 Plot Volume Spikes", command=self.plot_volume_spikes)
         volume_spike_btn.grid(row=0, column=6, padx=5, pady=5)
 
+        plot_volume_bar_btn = ttk.Button(btn_frame, text="📊 Plot Volume Bar", command=self.plot_volume_bar)
+        plot_volume_bar_btn.grid(row=0, column=7, padx=5, pady=5)
+
         # Date filter frame
         date_frame = ttk.Frame(self, padding=10)
         date_frame.pack(fill='x')
@@ -159,6 +162,11 @@ class CryptoGUI(tk.Tk):
 
         self.text_box = tk.Text(right_frame, width=80, height=35, font=("Consolas", 10), bg="#2e2e2e", fg="white", wrap='none')  # increased width from 50 to 65
         self.text_box.pack(fill='both', expand=True)
+        self.text_box.tag_configure("green", foreground="lightgreen")
+        self.text_box.tag_configure("red", foreground="salmon")
+        self.text_box.tag_configure("yellow", foreground="khaki")
+        self.text_box.tag_configure("bold", font=("Consolas", 12, "bold"))
+        self.text_box.tag_configure("header", foreground="cyan", font=("Consolas", 13, "bold"))
 
         scroll_y = ttk.Scrollbar(right_frame, orient='vertical', command=self.text_box.yview)
         scroll_y.pack(side='right', fill='y')
@@ -177,6 +185,27 @@ class CryptoGUI(tk.Tk):
                                background=status_bg, foreground=status_fg)
         status_bar.pack(fill='x', side='bottom')
 
+    def get_saved_coin_names(pickle_dir=PICKLE_DIR):
+        try:
+            files = os.listdir(pickle_dir)
+            coin_names = []
+            for f in files:
+                if f.endswith(".pkl") and "_data" in f:
+                    name = f.replace("_data2.pkl", "").replace("_data.pkl", "")
+                    if name not in coin_names:
+                        coin_names.append(name)
+            return sorted(coin_names)
+        except FileNotFoundError:
+            return []
+
+    def get_all_coins_from_json(json_path=BINANCE_MAP_PATH):
+        try:
+            with open(json_path, "r") as f:
+                coin_map = json.load(f)
+            return set(coin_map.keys())
+        except Exception as e:
+            print(f"Error loading JSON coin map: {e}")
+            return set()
 
 
     def check_coin(self):
@@ -306,6 +335,23 @@ class CryptoGUI(tk.Tk):
             messagebox.showwarning("No Data", "No data available to plot volatility.")
             self.status_var.set("No data for volatility.")
 
+    def plot_volume_bar(self):
+        coin_obj = app.load_coin_object()
+        if coin_obj and coin_obj.df is not None and not coin_obj.df.empty:
+            try:
+                fig = plot_volume_bar(coin_obj.df, coin_obj.coin_name, return_figure=True)
+                if fig:
+                    app.embed_plot(fig)
+                    app.status_var.set(f"Plotted volume bar chart for {coin_obj.coin_name}.")
+                else:
+                    messagebox.showwarning("Plot Error", "Plot function did not return a figure.")
+            except Exception as e:
+                messagebox.showerror("Plot Error", f"Failed to plot volume bar:\n{e}")
+                app.status_var.set("Volume bar plot failed.")
+        else:
+            messagebox.showwarning("No Data", "No data available to plot volume bar.")
+            app.status_var.set("No data to plot volume bar.")
+
     def plot_rsi(self):
         coin_obj = self.load_coin_object()
         if coin_obj and coin_obj.df is not None and not coin_obj.df.empty:
@@ -327,6 +373,10 @@ class CryptoGUI(tk.Tk):
             messagebox.showwarning("No Data", "No data available to plot RSI.")
             self.status_var.set("No data to plot RSI.")
 
+    from termcolor import colored
+    from colorama import init
+    init()
+
     def show_strength_score(self):
         coin_obj = self.load_coin_object()
         if coin_obj and coin_obj.df is not None and not coin_obj.df.empty:
@@ -337,22 +387,68 @@ class CryptoGUI(tk.Tk):
 
                 score, label, breakdown = calculate_strength_score(df)
 
-                # Build breakdown string
-                breakdown_lines = [
-                    f"📊 Strength Score for {coin_obj.coin_name}: {score} ({label})",
-                    "----------------------------------------",
-                    f"Avg % Change: {breakdown['avg_pct_change']} → {breakdown['pct_change_contrib']}",
-                    f"Price vs MA7: {breakdown['last_price']} > {breakdown['ma_7']} → {breakdown['ma_7_contrib']}",
-                    f"Price vs MA3: {breakdown['last_price']} > {breakdown['ma_3']} → {breakdown['ma_3_contrib']}",
-                    f"Avg Volatility: {breakdown['avg_volatility']} → {breakdown['volatility_contrib']}",
-                    f"Bullish Crosses: {breakdown['bullish_crosses']} → {breakdown['bullish_contrib']}",
-                    f"Bearish Crosses: {breakdown['bearish_crosses']} → {breakdown['bearish_contrib']}",
-                    f"RSI: {breakdown['rsi']} → {breakdown['rsi_contrib']}",
-                    f"Volume Spikes: {breakdown['volume_spike_days']} → {breakdown['volume_spike_contrib']}",
-                ]
-                full_msg = "\n".join(breakdown_lines)
+                max_score = 5
+                bar_width = 50
+                filled = int((score / max_score) * bar_width)
+                bar_visual = "█" * filled + "-" * (bar_width - filled)
 
-                messagebox.showinfo("Strength Score Breakdown", full_msg)
+                self.text_box.config(state='normal')
+                self.text_box.delete(1.0, "end")
+
+                self.text_box.insert("end", "🧠  STRENGTH SCORE REPORT FOR: ", "header")
+                self.text_box.insert("end", f"{coin_obj.coin_name.upper()}\n", "bold")
+                self.text_box.insert("end",
+                                     "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n",
+                                     "header")
+                self.text_box.insert("end", f"📊 Score: {score}   |  🔥 Label: {label}\n", "bold")
+                self.text_box.insert("end", f"📈 Visual Score Bar: [{bar_visual}]  ({score:.2f} / 5)\n", "green")
+                self.text_box.insert("end",
+                                     "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n",
+                                     "header")
+
+                def insert_metric(text, tag=""):
+                    self.text_box.insert("end", text + "\n", tag)
+
+                insert_metric(
+                    f"📉 Avg % Change    ➜  {breakdown['avg_pct_change']}%    ➜  {breakdown['pct_change_contrib']}",
+                    "green")
+
+                insert_metric(
+                    f"📊 Price > MA7     ➜  {breakdown['last_price']} > {breakdown['ma_7']}   ➜  {breakdown['ma_7_contrib']}",
+                    "red" if "below" in breakdown['ma_7_contrib'] else "green")
+
+                insert_metric(
+                    f"📊 Price > MA3     ➜  {breakdown['last_price']} > {breakdown['ma_3']}   ➜  {breakdown['ma_3_contrib']}",
+                    "red" if "below" in breakdown['ma_3_contrib'] else "green")
+
+                insert_metric(
+                    f"🌪  Volatility      ➜  {breakdown['avg_volatility']}   ➜  {breakdown['volatility_contrib']}",
+                    "green")
+
+                insert_metric(
+                    f"📈 Bullish Crosses ➜  {breakdown['bullish_crosses']}   ➜  {breakdown['bullish_contrib']}",
+                    "green")
+
+                insert_metric(
+                    f"📉 Bearish Crosses ➜  {breakdown['bearish_crosses']}   ➜  {breakdown['bearish_contrib']}",
+                    "red")
+
+                insert_metric(f"📏 RSI             ➜  {breakdown['rsi']}   ➜  {breakdown['rsi_contrib']}", "green")
+
+                insert_metric(
+                    f"📍 Price Percentile ➜  {breakdown['price_percentile']}%   ➜  {breakdown['percentile_contrib']}",
+                    "green" if "low" in breakdown['percentile_contrib'] else "red" if "high" in breakdown[
+                        'percentile_contrib'] else "orange")
+
+                insert_metric(
+                    f"🔊 Volume Spikes   ➜  {breakdown['volume_spike_days']}   ➜  {breakdown['volume_spike_contrib']}",
+                    "green")
+
+                self.text_box.insert("end",
+                                     "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n",
+                                     "header")
+                self.text_box.config(state='disabled')
+
                 self.status_var.set(f"Strength score for {coin_obj.coin_name}: {score} ({label})")
 
             except Exception as e:

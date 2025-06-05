@@ -17,19 +17,10 @@ def process_single_coin(coin_name, db_config):
     crypto_coin.process_and_store(days=365)
     return crypto_coin
 
-cardano = process_single_coin('cardano', db_config)
-score, label, breakdown = calculate_strength_score(cardano.df)
-print(cardano.df.info())
-print(f"Strength Score: {score} ({label})")
-for key, value in breakdown.items():
-    print(f"{key}: {value}")
+vechain = process_single_coin('vechain', db_config)
 
-print(cardano.df)
-
-print(check_crossover(cardano.df))
-print(cardano.df['volume'].max())
-
-
+print('-'*150)
+print(vechain.df.tail())
 
 
 

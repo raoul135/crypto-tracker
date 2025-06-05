@@ -34,6 +34,17 @@ class CoinDataProcessor:
         df['volume_spike'] = df['volume'] > (threshold * rolling_avg)
         return df
 
+    def price_percentile(self, df):
+        price = df['price'].iloc[-1]
+        percentile = (df['price'] < price).mean() * 100
+        print(f"📈 Current price is at the {percentile:.1f}th percentile of all prices.")
+
+        # Add percentile value to the last row (NaN elsewhere)
+        df['price_percentile'] = None
+        df.at[df.index[-1], 'price_percentile'] = round(percentile, 1)
+
+        return df
+
     def apply_strength_scores(self, df, window=7):
 
         scores = []

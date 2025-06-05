@@ -205,6 +205,7 @@ class CryptoCoin(CoinAPIHandler,CoinDataProcessor):
         self.df = self.enrich_coin_dataframe(self.df)
         self.df = self.calculate_rsi(self.df)
         self.df = self.detect_volume_spike(self.df)
+        self.df = self.price_percentile(self.df)
         self.df = self.apply_strength_scores(self.df)
 
         # Step 6: Store to database and save to pickle
