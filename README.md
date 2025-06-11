@@ -1,8 +1,4 @@
-
 ![img_1](images/img_1.png)
-
-
-
 
 # 🧠 Crypto-Tracker: A Python-Based Cryptocurrency Analysis App
 
@@ -15,215 +11,194 @@
 
 ## 📌 Project Summary
 
-**Crypto-Tracker** is a full-stack Python application built for analyzing, visualizing, and interacting with real-world cryptocurrency data. Powered by data from **CoinGecko** and **Binance**, the app processes and enriches this data with technical indicators and presents it through a dynamic **Tkinter GUI** and insightful **matplotlib** plots.
+**Crypto-Tracker** is a full-stack Python application that fetches, analyzes, and visualizes real-time and historical cryptocurrency data using APIs from **CoinGecko** and **Binance**. It combines Python’s core data libraries with a user-friendly **Tkinter GUI**, offering detailed technical analysis through dynamic plots and computed strength scores.
 
-This project serves as an educational tool for exploring key programming and data analysis concepts while offering a functional, user-friendly crypto tracker.
+The app demonstrates modular software development using APIs, object-oriented design, pandas-based data enrichment, PostgreSQL integration, and interactive visual feedback.
 
 ---
 
 ## 🎯 Objectives
 
-This project was created to:
-
-- Apply the full range of skills learned in the Python Data Developer course.
-- Work with real-world cryptocurrency APIs.
-- Practice end-to-end data processing with pandas and NumPy.
-- Design a GUI application with interactive charts.
-- Store and manage historical data using PostgreSQL and Pickle.
-- Explore personal interest in crypto markets through programming.
+- Build an end-to-end Python app using real cryptocurrency market data  
+- Practice key course concepts including APIs, pandas, NumPy, and GUI design  
+- Create reusable, testable components (OOP)  
+- Store data both locally (Pickle) and relationally (PostgreSQL)  
+- Enable users to explore coin trends with minimal technical knowledge  
+- Apply project structure, data validation, and clean visualization  
 
 ---
 
-## 🛠️ Features
+## 🛠️ Key Features
 
 ✅ **API Integration**  
-Fetches metadata and OHLC (Open, High, Low, Close) prices using:
-- **CoinGecko API** – metadata, price, volume, market cap
-- **Binance API** – historical OHLC prices
+- CoinGecko: metadata, prices, volume, market cap  
+- Binance: OHLC data  
 
-✅ **Financial Indicators**
-- Percentage price change
-- 3-day and 7-day moving averages
-- Rolling volatility
-- RSI and volume spikes
-- Bullish/Bearish crossovers
-- Strength score with breakdown
+✅ **Data Enrichment & Indicators**  
+- Percentage change, moving averages  
+- RSI, volatility, volume spikes  
+- Bullish/bearish crossovers  
+- Composite strength score with breakdown  
 
-✅ **Visualization**
-- Time series plots of price and volatility
-- MA crossovers with signal markers
-- Descriptive price statistics
+✅ **Visualization (Matplotlib)**  
+- Volatility + price dual-axis plots  
+- MA crossovers with signal markers  
+- RSI and volume spike charts  
+- Descriptive statistics  
 
-✅ **Storage**
-- Save and load coins with `.pkl` files
-- Insert into normalized PostgreSQL tables with conflict handling
+✅ **Data Storage**  
+- `.pkl` files for fast local testing  
+- PostgreSQL (normalized schema with COALESCE updates)  
+- Conflict handling on key updates  
 
-✅ **GUI Interface (Tkinter)**
-- Dropdown for coin selection
-- Real-time score reports
-- Buttons to visualize indicators
-- Input to search and process new coins
-- Expandable window layout
+✅ **Tkinter GUI**  
+- Dropdown for coin selection  
+- Scrollable output with score breakdown  
+- Buttons for real-time plots  
+- Input field to add new coins  
+- Integrated date picker for historical analysis  
 
 ---
 
-## 🧱 Technologies
+## 🧱 Technologies Used
 
-| Category       | Stack Used |
-|----------------|------------|
-| **Language**   | Python 3    |
-| **APIs**       | CoinGecko, Binance |
-| **Data Analysis** | pandas, NumPy |
-| **Visualization** | matplotlib |
-| **GUI**        | Tkinter |
-| **Database**   | PostgreSQL, psycopg2 |
-| **Storage**    | Pickle files |
-| **Version Control** | Git + GitHub |
+| Category        | Tools & Libraries           |
+|-----------------|-----------------------------|
+| Programming     | Python 3.12                 |
+| Data Analysis   | pandas, NumPy               |
+| APIs            | CoinGecko, Binance          |
+| Visualization   | matplotlib                  |
+| GUI             | Tkinter                     |
+| Storage         | Pickle                      |
+| Database        | PostgreSQL, psycopg2        |
+| Config Handling | configparser                |
+| Scheduling      | schedule                    |
+| Version Control | Git + GitHub                |
 
 ---
 
 ## 🧩 Architecture Overview
 
-### 🧠 `CryptoCoin` Class
-- Central class that integrates:
-  - API handling (`CoinAPIHandler`)
-  - Data processing (`CoinDataProcessor`)
-- Key Methods:
-  - `process_and_store()`
-  - `store_to_db()`, `load_from_pickle()`
-  - `apply_strength_scores()`
+### 🔧 `CryptoCoin` Class
+The core object in the system — inherits from:
+- `CoinAPIHandler`: API communication
+- `CoinDataProcessor`: indicator generation
 
-### 🗃️ Database Design
-- **`coins` table**: stores metadata
-- **`crypto_prices` table**: composite PK (`coin_id`, `date`), includes prices, indicators, and crossover flags
-- **`coin_metrics` table**: includes supply and developer/social scores
-- **Conflict handling**: partial updates using `COALESCE()` to retain existing values
+Key methods:
+- `process_and_store()`  
+- `connect_to_db()`, `store_to_db()`  
+- `save_to_pickle()`, `load_from_pickle()`  
+- `apply_strength_scores()`  
 
-### 📊 Plotting Functions
-- `plot_volatility()`
-- `plot_crossover()`
-- `describe_price_stats()`
+### 🗄️ Database Design (PostgreSQL)
+- `coins`: metadata for each coin  
+- `crypto_prices`: daily data with indicators (composite PK: `coin_id`, `date`)  
+- `coin_metrics`: supply and social scores  
+- All updates handled with `ON CONFLICT` and `COALESCE()` to preserve existing values
 
-### 🧪 GUI Layout
-- Live display of recent data and scores
-- Scrollable and dynamic layout
-- Event-driven updates with real-time feedback
+### 📈 Plotting Toolkit
+- `plot_volatility()`, `plot_volume_spikes()`  
+- `plot_rsi()`, `plot_crossover()`  
+- `plot_data()` (combined OHLC and indicators)  
+- `describe_price_stats()` for terminal summary  
+
+### 🖥️ GUI Layout (`Crypto_Gui.py`)
+- Dropdown: select stored coins  
+- Input: fetch & process new coin on-demand  
+- Scrollable frame: shows strength score + data  
+- Buttons: visualize volatility, crossovers, etc.
+- Integrated calendar widget: allows historical date selection for backdated analysis  
+- Real-time interaction with stored data (from database or pickle files)  
+- Strength score breakdown shown live in a scrollable text window  
 
 ---
+
 ## 📁 Project Structure
 
-
-
-
-
-## 📁 Folder Overview
-
-```
 final-project/
 ├── G_U_I/
-│ ├── Gui_Test.py # Main GUI logic
-│ └── images/ # Project images and logo assets
-├── Pickle Files/ # Pickled DataFrames (local cache)
+│ └── Crypto_Gui.py # Main GUI script
+├── Pickle Files/ # Locally stored coin data (.pkl)
 ├── pg_pass/
-│ └── pgpass.config # Local DB credentials
+│ └── pgpass.config # Secure DB config file
 ├── Source_Code/
-│ ├── data_analysis/
-│ │ └── data_analysis.py # Strength score, RSI, volatility logic
-│ ├── Json-Files/
-│ │ └── binance_map.json # Symbol mappings (Binance ↔ CoinGecko)
-│ └── process_coin/
-│ ├── oopversion.py # CryptoCoin class (core logic)
-│ ├── db_utils.py # PostgreSQL interaction helpers
-│ ├── process_coin.py # End-to-end coin processing script
-│ └── build_binance_map.py
+│ ├── coin_api_handler.py # Handles API calls (Binance + CoinGecko)
+│ ├── coin_dataframe_builder.py # Data enrichment and indicator logic
+│ ├── coin_class.py # Main CryptoCoin class
+│ ├── coin_visuals.py # All matplotlib plotting functions
+│ ├── db_utils.py # PostgreSQL operations (insert/update)
+│ └── process_coin.py # Script to fetch, enrich, store coins
+├── Json-Files/
+│ └── binance_map.json # Maps CoinGecko coin names to Binance symbols
 ├── Testfiles/
-│ ├── analysis_test.py
-│ ├── pickle_upload_test.py
-│ └── test_crypto_functions.ipynb
+│ └── test_crypto_functions.ipynb # Notebook for testing data/logic
 ├── requirements.txt
-├── README.md                 
-```
-
+└── README.md
 ---
 
 ## ▶️ How to Use It
 
-## ⚙️ Setup and Usage
+### ⚙️ Setup Instructions
 
-### 1. Install Dependencies
 ```bash
-pip install -r requirements.txt
-   ```
-2. Set up your DB login info inside:
-   ```
-   /pg_pass/pgpass.config
-   ```
-📄 Create a file named `pgpass.config` and include the following layout:
+1. Install dependencies from the provided requirements file:
+   pip install -r requirements.txt
 
-```ini
-[Database]
-host=localhost
-port=5432
-dbname=your_database_name
-user=your_username
-password=your_password
-```
-3. Process and Store Data
-To fetch and save the latest coin data:
-python Source_Code/process_coin/process_coin.py
-```
-```
-4.Launch the GUI
-To load, view, and analyze stored coin data:
-python G_U_I/Gui_Test.py
+2. Add PostgreSQL credentials to /pg_pass/pgpass.config:
 
-   ```bash
+   [Database]
+   host=localhost
+   port=5432
+   dbname=your_database_name
+   user=your_username
+   password=your_password
+
+3. Process and store new coin data via:
+   python Source_Code/process_coin.py
+
+4. Launch the GUI to interact with the app:
    python G_U_I/Crypto_Gui.py
-   ```
+
+```
+
+
+## 🧪 Testing & Validation
+
+The `Testfiles/` directory contains scripts and notebooks to test:
+
+- API response structure and transformation  
+- Dataframe enrichment logic (RSI, volatility, etc.)  
+- Pickle and database I/O integrity  
+- Visualization functions and output quality  
 
 ---
 
-## 🔧 Tools and Libraries Used
+## 🚀 Future Development Ideas
 
-Python 3.12
-
-pandas – data manipulation
-
-matplotlib – plotting and visualization
-
-psycopg2 – PostgreSQL integration
-
-tkinter – graphical user interface
-
-requests – API calls
-
-configparser – config file management
-
-pickle – data serialization
----
-
-## 🧱 Future Plans
-
-- [ ] Add better error handling and logging
-- [ ] Show analysis directly in the GUI
-- [ ] Allow multi-coin comparison in GUI
-- [ ] Add basic price prediction using time-series forecasting
-- [ ] Add more advanced stats
-- [ ] Integrate with Telegram or mail ,sms for notification alert
-- [ ] Embed summary reports and visualizations directly into the GUI
+- [ ] Add predictive models using time-series algorithms  
+- [ ] Compare multiple coins side by side in GUI  
+- [ ] Add user settings and session preferences  
+- [ ] Improve performance for large datasets  
+- [ ] Automate daily fetch with scheduler or cron  
+- [ ] Embed PDF or HTML export of analysis reports  
+- [ ] Add mobile/tablet responsiveness (via web-based GUI)  
 
 ---
 
-## 🧑‍🎓 About This Project
+## 👨‍🎓 About This Project
 
-This is a solo college project developed during a 1-year adult education course in Python and data development (1 day/week).  
-The goal is to apply everything i learned into a real working app — from fetching data to plotting and storing it.
+This project was developed independently during a one-year adult education course on Python and Data Development.  
+It brings together all covered topics—from OOP and data analysis to GUI and database management—into one cohesive tool.  
+Its purpose is both educational and practical, serving as a springboard for future freelance or professional projects.
 
 ---
 
-## 🚫 Note
+## 📢 Disclaimer
 
-This is a **work in progress** and might still have bugs.  
-Feel free to use, learn from, or improve it.
+This project is for educational purposes and is under active development.  
+Some features may be incomplete, and users are encouraged to contribute or fork the repo.  
+Not intended for live financial decision-making.
+
+
 
 
