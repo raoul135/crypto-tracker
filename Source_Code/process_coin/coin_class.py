@@ -50,20 +50,64 @@ class CryptoCoin(CoinAPIHandler,CoinDataProcessor):
             print(f"⚠️ Error connecting to the database: {e}")
             raise
 
-
-
     def store_to_db(self):
+        conn = None
         try:
             conn = self.connect_to_db()
-            with conn.cursor() as cur:# using 'with' — auto-closes after use, no cur.close() needed
+            with conn.cursor() as cur:
+                # Step 0: Create schema and tables if they don't exist
+                cur.execute("CREATE SCHEMA IF NOT EXISTS crypto_data;")
+
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS crypto_data.coins (
+                        id SERIAL PRIMARY KEY,
+                        name TEXT UNIQUE NOT NULL,
+                        symbol TEXT
+                    );
+                """)
+
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS crypto_data.crypto_prices (
+                        coin_id INTEGER REFERENCES crypto_data.coins(id) ON DELETE CASCADE,
+                        date DATE NOT NULL,
+                        price_usd NUMERIC,
+                        volume NUMERIC,
+                        market_cap NUMERIC,
+                        pct_change NUMERIC,
+                        ma_3 NUMERIC,
+                        ma_7 NUMERIC,
+                        open_price NUMERIC,
+                        high_price NUMERIC,
+                        low_price NUMERIC,
+                        close_price NUMERIC,
+                        volatility NUMERIC,
+                        bullish_cross BOOLEAN,
+                        bearish_cross BOOLEAN,
+                        rsi NUMERIC,
+                        PRIMARY KEY (coin_id, date)
+                    );
+                """)
+
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS crypto_data.coin_metrics (
+                        coin_id INTEGER REFERENCES crypto_data.coins(id) ON DELETE CASCADE,
+                        date DATE NOT NULL,
+                        circulating_supply NUMERIC,
+                        total_supply NUMERIC,
+                        developer_score NUMERIC,
+                        social_score NUMERIC,
+                        PRIMARY KEY (coin_id, date)
+                    );
+                """)
+
                 # Insert or get coin_id
                 cur.execute("""
                     INSERT INTO crypto_data.coins (name, symbol)
                     VALUES (%s, %s)
-                    ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name   --'EXCLUDED' is used to update(same name) so we can still RETURN the coin's id fr later use 
+                    ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
                     RETURNING id;
                 """, (self.coin_name, self.get_binance_symbol() or None))
-                coin_id = cur.fetchone()[0] # corresponds to id
+                coin_id = cur.fetchone()[0]
 
                 # Insert crypto_prices
                 price_data = [
@@ -76,16 +120,12 @@ class CryptoCoin(CoinAPIHandler,CoinDataProcessor):
                     for _, row in self.df.iterrows()
                 ]
 
-                # Bulk insert all price rows; if a row already exists for this coin/date,
-                # update only OHLC values — but only if the new values are not null
-
                 cur.executemany("""
                     INSERT INTO crypto_data.crypto_prices
                     (coin_id, date, price_usd, volume, market_cap, pct_change, ma_3, ma_7,
                      open_price, high_price, low_price, close_price,
-                     volatility, bullish_cross, bearish_cross,rsi)
+                     volatility, bullish_cross, bearish_cross, rsi)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-
                     ON CONFLICT (coin_id, date) DO UPDATE SET
                         open_price = COALESCE(EXCLUDED.open_price, crypto_data.crypto_prices.open_price),
                         high_price = COALESCE(EXCLUDED.high_price, crypto_data.crypto_prices.high_price),
@@ -119,9 +159,11 @@ class CryptoCoin(CoinAPIHandler,CoinDataProcessor):
 
         except Exception as e:
             print(f"⚠️ Error during data insert: {e}")
+            import traceback
+            traceback.print_exc()
         finally:
-             conn.close()
-
+            if conn:
+                conn.close()
 
     def save_to_pickle(self):
         # two levels up from this file: /Source_Code/process_coin/
