@@ -112,7 +112,7 @@ Key methods:
 - Strength score breakdown shown live in a scrollable text window  
 
 ---
-
+```bash
 ## 📁 Project Structure
 
 final-project/
@@ -134,13 +134,20 @@ final-project/
 │ └── test_crypto_functions.ipynb # Notebook for testing data/logic
 ├── requirements.txt
 └── README.md
----
+
+
+
+```
+
+
+
 
 ## ▶️ How to Use It
 
 ### ⚙️ Setup Instructions
 
-```bash
+
+
 1. Install dependencies from the provided requirements file:
    pip install -r requirements.txt
 
