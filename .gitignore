@@ -1,0 +1,6 @@
+.idea/
+.ipynb_checkpoints/
+__pycache__/
+.venv/
+pg_pass/pgpass.config
+*.pkl
