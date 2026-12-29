@@ -1,0 +1,16 @@
+{
+  "scope": "Application import with simulated API responses and a disposable PostgreSQL database.",
+  "first_day_close": 31,
+  "last_day_close": 48,
+  "base_dates": 18,
+  "missing_candle_day": 6,
+  "previous_close": 35,
+  "filled_close": 35,
+  "imports": 2,
+  "database_rows": {
+    "coins": 1,
+    "crypto_prices": 18,
+    "coin_metrics": 1
+  },
+  "limits": "The carried close is an estimate. The accompanying offline exercise uses in-memory SQLite to illustrate uniqueness."
+}
